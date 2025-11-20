@@ -2,6 +2,8 @@ package com.ostordev.anakib
 
 import android.annotation.SuppressLint
 import android.os.Bundle
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -10,30 +12,21 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 
 class MainActivity : ComponentActivity() {
 
-    // --- 1. Create a variable to hold the WebView instance ---
     private var webView: WebView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // --- 2. Set up the custom back press handler ---
         val onBackPressedCallback = object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                // Check if the WebView can go back in its history
                 if (webView?.canGoBack() == true) {
-                    // If yes, go back
                     webView?.goBack()
                 } else {
-                    // If no, let the system handle the back press (which usually closes the app)
                     isEnabled = false
                     onBackPressedDispatcher.onBackPressed()
                 }
@@ -42,16 +35,9 @@ class MainActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
 
         setContent {
-            // This is a placeholder URL.
-            // You should replace this with code that retrieves the saved URL from your app's settings.
-            val urlToLoad = "https://www.google.com"
-
-            // --- Control external link navigation ---
-            // Set to 'false' to block external links.
-            // Set to 'true' to allow navigating to any link.
+            val urlToLoad = "https://www.gestamek.com"
             val allowExternalLinks = false
 
-            // --- 3. Pass a lambda to update the webView instance ---
             WebViewScreen(
                 url = urlToLoad,
                 allowExternal = allowExternalLinks,
@@ -69,66 +55,124 @@ fun WebViewScreen(
     url: String,
     allowExternal: Boolean,
     modifier: Modifier = Modifier,
-    onWebViewReady: (WebView) -> Unit // Callback to pass the WebView instance up
+    onWebViewReady: (WebView) -> Unit
 ) {
     AndroidView(
         factory = { context ->
             WebView(context).apply {
-                // --- Pass this instance to the Activity ---
                 onWebViewReady(this)
 
-                // --- Custom WebViewClient to control navigation ---
                 webViewClient = object : WebViewClient() {
+                    private var hasError = false
+
+                    override fun onPageFinished(view: WebView?, url: String?) {
+                        super.onPageFinished(view, url)
+                        if (url != "about:blank") {
+                            hasError = false
+                        }
+                    }
+
                     override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
+                        if (hasError) return true
+
                         val initialUrl = this@apply.url
                         if (allowExternal || url == null || initialUrl == null) {
-                            return false // Load the URL in the WebView as normal
+                            return false
                         }
 
-                        // Check if the URL to be loaded is part of the original domain
                         if (url.startsWith(initialUrl)) {
-                            return false // It's an internal link, allow it
+                            return false
                         } else {
-                            // It's an external link, block it and reload the original URL
                             view?.loadUrl(initialUrl)
-                            return true // Indicate that we have handled the URL loading
+                            return true
                         }
+                    }
+
+                    override fun onReceivedError(
+                        view: WebView?,
+                        request: WebResourceRequest?,
+                        error: WebResourceError?
+                    ) {
+                        super.onReceivedError(view, request, error)
+                        if (request?.isForMainFrame == true && !hasError) {
+                            hasError = true
+                            showErrorPage(view)
+                        }
+                    }
+
+                    private fun showErrorPage(view: WebView?) {
+                        val htmlData = """
+                            <html>
+                                <head>
+                                    <style>
+                                        body { 
+                                            background-color: #f2f2f2; 
+                                            color: #333; 
+                                            font-family: sans-serif; 
+                                            display: flex; 
+                                            justify-content: center; 
+                                            align-items: center; 
+                                            height: 100vh; 
+                                            margin: 0; 
+                                            text-align: center; 
+                                            flex-direction: row;
+                                        }
+                                        h1 { font-size: 24px; color: #d9534f; }
+                                        p { font-size: 16px; }
+                                        .container { 
+                                            padding-top: 200px; 
+                                            padding-left: 20px; 
+                                            padding-right: 20px; 
+                                            }
+                                    </style>
+                                </head>
+                                <body>
+                                    <div class="container">
+                                    <div>
+                                        <h1>No Internet Connection</h1>
+                                        <p>Please check your network connection and try again.</p>
+                                    </div>
+                                    </div>
+                                </body>
+                            </html>
+                        """.trimIndent()
+
+                        view?.clearHistory()
+                        view?.loadDataWithBaseURL(null, htmlData, "text/html", "UTF-8", null)
                     }
                 }
 
-                // Apply advanced settings
                 settings.apply {
                     // --- Core Functionality ---
-                    javaScriptEnabled = true // Enable JavaScript execution
-                    domStorageEnabled = true // Enable DOM Storage API (localStorage, sessionStorage)
-                    databaseEnabled = true // Enable database storage API
+                    javaScriptEnabled = true
+                    domStorageEnabled = true
+                    databaseEnabled = true
+                    loadsImagesAutomatically = true
+                    mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                    javaScriptCanOpenWindowsAutomatically = true
+                    allowFileAccess = true
 
-                    // ★★★ FIX: SET A DESKTOP USER-AGENT ★★★
-                    userAgentString = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.0.0 Safari/537.36"
-
-                    // --- Loading and Display ---
-                    loadsImagesAutomatically = true // Load images automatically
-                    mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW // Allow loading of http content on a https site
-
-                    // --- Window and File Handling ---
-                    javaScriptCanOpenWindowsAutomatically = true // Allow JavaScript to open windows
-                    allowFileAccess = true // Enable access to the file system (for uploads)
+                    // ★★★ THE DEFINITIVE FIX ★★★
+                    // Set a modern, standard User-Agent for a mobile browser.
+                    // This ensures sites serve the mobile version without triggering "white screen" errors.
+                    userAgentString = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
 
                     // --- Compatibility and Performance ---
                     setSupportZoom(true) // Support pinch-to-zoom
-                    builtInZoomControls = true // Show zoom controls
-                    displayZoomControls = false // Hide the on-screen zoom buttons
+                    builtInZoomControls = true // Allow zoom controls but...
+                    displayZoomControls = false // ...hide the on-screen buttons
 
-                    // Caching
+                    // --- Caching ---
                     cacheMode = WebSettings.LOAD_DEFAULT
                 }
 
                 loadUrl(url)
             }
         },
-        update = { webView ->
-            // When the URL from settings changes, reload the WebView
-            webView.loadUrl(url)
+        update = {
+            if (it.url != url) {
+                it.loadUrl(url)
+            }
         },
         modifier = modifier.fillMaxSize()
     )
