@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ostordev</string>
+    <string name="error_title">خطأ في الاتصال</string>
+    <string name="error_message">يبدو أنك غير متصل بالإنترنت. يرجى التحقق من اتصالك.</string>
+    <string name="retry_button">حاول مرة أخرى</string>
+</resources>

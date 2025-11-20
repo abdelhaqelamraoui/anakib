@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ostordev</string>
+    <string name="error_title">Erreur de Connexion</string>
+    <string name="error_message">Vous semblez être hors ligne. Veuillez vérifier votre connexion internet.</string>
+    <string name="retry_button">Réessayer</string>
+</resources>

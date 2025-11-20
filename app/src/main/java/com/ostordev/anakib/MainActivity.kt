@@ -1,6 +1,7 @@
 package com.ostordev.anakib
 
 import android.annotation.SuppressLint
+import android.content.Context // Import Context
 import android.os.Bundle
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceError
@@ -36,7 +37,7 @@ class MainActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
 
         setContent {
-            val urlToLoad = "https://www.ostordev.com"
+            val urlToLoad = "https://www.gestamek.com"
             val allowExternalLinks = false
 
             WebViewScreen(
@@ -56,7 +57,6 @@ class MainActivity : ComponentActivity() {
 class WebAppInterface(private val webView: WebView) {
     @JavascriptInterface
     fun retryLoad(url: String) {
-        // We need to run this on the main thread
         webView.post {
             webView.loadUrl(url)
         }
@@ -72,7 +72,7 @@ fun WebViewScreen(
     onWebViewReady: (WebView) -> Unit
 ) {
     AndroidView(
-        factory = { context ->
+        factory = { context -> // The context is available here
             WebView(context).apply {
                 onWebViewReady(this)
 
@@ -115,12 +115,18 @@ fun WebViewScreen(
                         if (request?.isForMainFrame == true && !hasError) {
                             hasError = true
                             failingUrl = request.url.toString()
-                            showErrorPage(view, failingUrl)
+                            // Pass context to showErrorPage
+                            showErrorPage(view, failingUrl, context)
                         }
                     }
 
-                    private fun showErrorPage(view: WebView?, urlToRetry: String?) {
-                        // ★★★ NEW MATERIAL DESIGN HTML ★★★
+                    private fun showErrorPage(view: WebView?, urlToRetry: String?, context: Context) {
+                        // Fetch strings from resources
+                        val errorTitle = context.getString(R.string.error_title)
+                        val errorMessage = context.getString(R.string.error_message)
+                        val retryButton = context.getString(R.string.retry_button)
+
+                        // ★★★ THIS IS THE CORRECT MATERIAL DESIGN HTML ★★★
                         val htmlData = """
                             <!DOCTYPE html>
                             <html>
@@ -137,7 +143,7 @@ fun WebViewScreen(
                                             justify-content: center;
                                             align-items: center;
                                             height: 100vh;
-                                            padding: 200px 20px 10px 20px;
+                                            padding: 300px 20px 10px 20px;
                                         }
                                         .card {
                                             background-color: #ffffff;
@@ -193,9 +199,10 @@ fun WebViewScreen(
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0 3 3m-3-3-3 3M6.75 19.5a4.5 4.5 0 0 1-1.41-8.775 5.25 5.25 0 0 1 10.233-2.33 3 3 0 0 1 3.758 3.848A3.752 3.752 0 0 1 18 19.5H6.75Z" />
                                             </svg>
                                         </div>
-                                        <h1>Connection Error</h1>
-                                        <p>You seem to be offline. Please check your internet connection.</p>
-                                        <button class="retry-button" onclick="Android.retryLoad('$urlToRetry')">Try Again</button>
+                                        <!-- Use the fetched strings -->
+                                        <h1>${errorTitle}</h1>
+                                        <p>${errorMessage}</p>
+                                        <button class="retry-button" onclick="Android.retryLoad('$urlToRetry')">${retryButton}</button>
                                     </div>
                                 </body>
                             </html>
