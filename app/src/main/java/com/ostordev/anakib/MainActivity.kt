@@ -1,7 +1,6 @@
 package com.ostordev.anakib
 
 import android.annotation.SuppressLint
-import android.content.Context
 import android.os.Bundle
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceError
@@ -37,7 +36,7 @@ class MainActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
 
         setContent {
-            val urlToLoad = "https://www.gestamek.com"
+            val urlToLoad = "https://www.ostordev.com"
             val allowExternalLinks = false
 
             WebViewScreen(
@@ -53,7 +52,6 @@ class MainActivity : ComponentActivity() {
 
 /**
  * Interface for JavaScript to call Kotlin code.
- * ★★★ FIX: Now accepts a URL to reload ★★★
  */
 class WebAppInterface(private val webView: WebView) {
     @JavascriptInterface
@@ -82,14 +80,12 @@ fun WebViewScreen(
 
                 webViewClient = object : WebViewClient() {
                     private var hasError = false
-                    // ★★★ Store the failed URL ★★★
                     private var failingUrl: String? = null
 
                     override fun onPageFinished(view: WebView?, url: String?) {
                         super.onPageFinished(view, url)
                         if (url != "about:blank") {
                             hasError = false
-                            // Clear the failing URL once a page loads successfully
                             failingUrl = null
                         }
                     }
@@ -118,44 +114,88 @@ fun WebViewScreen(
                         super.onReceivedError(view, request, error)
                         if (request?.isForMainFrame == true && !hasError) {
                             hasError = true
-                            // ★★★ Save the URL that failed ★★★
                             failingUrl = request.url.toString()
                             showErrorPage(view, failingUrl)
                         }
                     }
 
                     private fun showErrorPage(view: WebView?, urlToRetry: String?) {
-                        // ★★★ UPDATED HTML WITH CLICKABLE LINK PASSING THE URL ★★★
+                        // ★★★ NEW MATERIAL DESIGN HTML ★★★
                         val htmlData = """
+                            <!DOCTYPE html>
                             <html>
                                 <head>
-                                    <title>Error</title>
+                                    <title>Connection Error</title>
+                                    <meta name="viewport" content="width=device-width, initial-scale=1.0">
                                     <style>
-                                        body { 
-                                            background-color: #f2f2f2; 
-                                            color: #333; 
-                                            font-family: sans-serif; 
-                                            display: flex; 
-                                            justify-content: center; 
-                                            align-items: center; 
-                                            height: 100vh; 
-                                            margin: 0; 
-                                            text-align: center;
+                                        body {
+                                            margin: 0;
+                                            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+                                            background-color: #f0f2f5;
+                                            /* Use Flexbox to center the card */
+                                            display: flex;
+                                            justify-content: center;
+                                            align-items: center;
+                                            height: 100vh;
+                                            padding: 200px 20px 10px 20px;
                                         }
-                                        .container { padding: 20px; }
-                                        h1 { font-size: 24px; color: #d9534f; }
-                                        p { font-size: 16px; }
-                                        .retry-link {
-                                            color: #007bff;
-                                            text-decoration: underline;
+                                        .card {
+                                            background-color: #ffffff;
+                                            border-radius: 12px;
+                                            padding: 24px;
+                                            text-align: center;
+                                            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+                                            max-width: 300px;
+                                            width: 85%;
+                                        }
+                                        .icon svg {
+                                            width: 56px;
+                                            height: 56px;
+                                            color: #8c8c8c;
+                                            margin-bottom: 16px;
+                                        }
+                                        h1 {
+                                            font-size: 20px;
+                                            font-weight: 600;
+                                            color: #262626;
+                                            margin-top: 0;
+                                            margin-bottom: 8px;
+                                        }
+                                        p {
+                                            font-size: 14px;
+                                            color: #595959;
+                                            margin-top: 0;
+                                            margin-bottom: 24px;
+                                            line-height: 1.5;
+                                        }
+                                        .retry-button {
+                                            background-color: #1890ff;
+                                            color: #ffffff;
+                                            border: none;
+                                            border-radius: 6px;
+                                            padding: 10px 16px;
+                                            font-size: 14px;
+                                            font-weight: 500;
                                             cursor: pointer;
+                                            width: 100%;
+                                            transition: background-color 0.2s;
+                                        }
+                                        .retry-button:hover, .retry-button:active {
+                                            background-color: #096dd9;
                                         }
                                     </style>
                                 </head>
                                 <body>
-                                    <div class="container">
-                                        <h1>No Internet Connection</h1>
-                                        <p>Please check your connection and <span class="retry-link" onclick="Android.retryLoad('$urlToRetry')">try again</span>.</p>
+                                    <div class="card">
+                                        <div class="icon">
+                                            <!-- Simple "cloud offline" SVG icon -->
+                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0 3 3m-3-3-3 3M6.75 19.5a4.5 4.5 0 0 1-1.41-8.775 5.25 5.25 0 0 1 10.233-2.33 3 3 0 0 1 3.758 3.848A3.752 3.752 0 0 1 18 19.5H6.75Z" />
+                                            </svg>
+                                        </div>
+                                        <h1>Connection Error</h1>
+                                        <p>You seem to be offline. Please check your internet connection.</p>
+                                        <button class="retry-button" onclick="Android.retryLoad('$urlToRetry')">Try Again</button>
                                     </div>
                                 </body>
                             </html>
