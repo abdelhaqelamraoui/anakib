@@ -6,15 +6,41 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 
 class MainActivity : ComponentActivity() {
+
+    // --- 1. Create a variable to hold the WebView instance ---
+    private var webView: WebView? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // --- 2. Set up the custom back press handler ---
+        val onBackPressedCallback = object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                // Check if the WebView can go back in its history
+                if (webView?.canGoBack() == true) {
+                    // If yes, go back
+                    webView?.goBack()
+                } else {
+                    // If no, let the system handle the back press (which usually closes the app)
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        }
+        onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
+
         setContent {
             // This is a placeholder URL.
             // You should replace this with code that retrieves the saved URL from your app's settings.
@@ -25,9 +51,13 @@ class MainActivity : ComponentActivity() {
             // Set to 'true' to allow navigating to any link.
             val allowExternalLinks = false
 
+            // --- 3. Pass a lambda to update the webView instance ---
             WebViewScreen(
                 url = urlToLoad,
-                allowExternal = allowExternalLinks
+                allowExternal = allowExternalLinks,
+                onWebViewReady = { webViewInstance ->
+                    webView = webViewInstance
+                }
             )
         }
     }
@@ -35,10 +65,18 @@ class MainActivity : ComponentActivity() {
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun WebViewScreen(url: String, allowExternal: Boolean, modifier: Modifier = Modifier) {
+fun WebViewScreen(
+    url: String,
+    allowExternal: Boolean,
+    modifier: Modifier = Modifier,
+    onWebViewReady: (WebView) -> Unit // Callback to pass the WebView instance up
+) {
     AndroidView(
         factory = { context ->
             WebView(context).apply {
+                // --- Pass this instance to the Activity ---
+                onWebViewReady(this)
+
                 // --- Custom WebViewClient to control navigation ---
                 webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
@@ -66,7 +104,6 @@ fun WebViewScreen(url: String, allowExternal: Boolean, modifier: Modifier = Modi
                     databaseEnabled = true // Enable database storage API
 
                     // ★★★ FIX: SET A DESKTOP USER-AGENT ★★★
-                    // This is the most common fix for WordPress "white screen" issues.
                     userAgentString = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.0.0 Safari/537.36"
 
                     // --- Loading and Display ---
