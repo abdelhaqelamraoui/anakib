@@ -1,7 +1,9 @@
 package com.ostordev.anakib
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.os.Bundle
+import android.webkit.JavascriptInterface
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -49,6 +51,20 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/**
+ * Interface for JavaScript to call Kotlin code.
+ * ★★★ FIX: Now accepts a URL to reload ★★★
+ */
+class WebAppInterface(private val webView: WebView) {
+    @JavascriptInterface
+    fun retryLoad(url: String) {
+        // We need to run this on the main thread
+        webView.post {
+            webView.loadUrl(url)
+        }
+    }
+}
+
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun WebViewScreen(
@@ -62,13 +78,19 @@ fun WebViewScreen(
             WebView(context).apply {
                 onWebViewReady(this)
 
+                addJavascriptInterface(WebAppInterface(this), "Android")
+
                 webViewClient = object : WebViewClient() {
                     private var hasError = false
+                    // ★★★ Store the failed URL ★★★
+                    private var failingUrl: String? = null
 
                     override fun onPageFinished(view: WebView?, url: String?) {
                         super.onPageFinished(view, url)
                         if (url != "about:blank") {
                             hasError = false
+                            // Clear the failing URL once a page loads successfully
+                            failingUrl = null
                         }
                     }
 
@@ -96,14 +118,18 @@ fun WebViewScreen(
                         super.onReceivedError(view, request, error)
                         if (request?.isForMainFrame == true && !hasError) {
                             hasError = true
-                            showErrorPage(view)
+                            // ★★★ Save the URL that failed ★★★
+                            failingUrl = request.url.toString()
+                            showErrorPage(view, failingUrl)
                         }
                     }
 
-                    private fun showErrorPage(view: WebView?) {
+                    private fun showErrorPage(view: WebView?, urlToRetry: String?) {
+                        // ★★★ UPDATED HTML WITH CLICKABLE LINK PASSING THE URL ★★★
                         val htmlData = """
                             <html>
                                 <head>
+                                    <title>Error</title>
                                     <style>
                                         body { 
                                             background-color: #f2f2f2; 
@@ -114,24 +140,22 @@ fun WebViewScreen(
                                             align-items: center; 
                                             height: 100vh; 
                                             margin: 0; 
-                                            text-align: center; 
-                                            flex-direction: row;
+                                            text-align: center;
                                         }
+                                        .container { padding: 20px; }
                                         h1 { font-size: 24px; color: #d9534f; }
                                         p { font-size: 16px; }
-                                        .container { 
-                                            padding-top: 200px; 
-                                            padding-left: 20px; 
-                                            padding-right: 20px; 
-                                            }
+                                        .retry-link {
+                                            color: #007bff;
+                                            text-decoration: underline;
+                                            cursor: pointer;
+                                        }
                                     </style>
                                 </head>
                                 <body>
                                     <div class="container">
-                                    <div>
                                         <h1>No Internet Connection</h1>
-                                        <p>Please check your network connection and try again.</p>
-                                    </div>
+                                        <p>Please check your connection and <span class="retry-link" onclick="Android.retryLoad('$urlToRetry')">try again</span>.</p>
                                     </div>
                                 </body>
                             </html>
@@ -143,7 +167,6 @@ fun WebViewScreen(
                 }
 
                 settings.apply {
-                    // --- Core Functionality ---
                     javaScriptEnabled = true
                     domStorageEnabled = true
                     databaseEnabled = true
@@ -152,17 +175,12 @@ fun WebViewScreen(
                     javaScriptCanOpenWindowsAutomatically = true
                     allowFileAccess = true
 
-                    // ★★★ THE DEFINITIVE FIX ★★★
-                    // Set a modern, standard User-Agent for a mobile browser.
-                    // This ensures sites serve the mobile version without triggering "white screen" errors.
                     userAgentString = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
 
-                    // --- Compatibility and Performance ---
-                    setSupportZoom(true) // Support pinch-to-zoom
-                    builtInZoomControls = true // Allow zoom controls but...
-                    displayZoomControls = false // ...hide the on-screen buttons
+                    setSupportZoom(true)
+                    builtInZoomControls = true
+                    displayZoomControls = false
 
-                    // --- Caching ---
                     cacheMode = WebSettings.LOAD_DEFAULT
                 }
 
