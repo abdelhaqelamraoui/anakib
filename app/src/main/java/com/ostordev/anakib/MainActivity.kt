@@ -42,16 +42,17 @@ fun WebViewScreen(url: String, allowExternal: Boolean, modifier: Modifier = Modi
                 // --- Custom WebViewClient to control navigation ---
                 webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
-                        if (allowExternal || url == null) {
+                        val initialUrl = this@apply.url
+                        if (allowExternal || url == null || initialUrl == null) {
                             return false // Load the URL in the WebView as normal
                         }
 
                         // Check if the URL to be loaded is part of the original domain
-                        if (url.startsWith(this@apply.url!!)) {
+                        if (url.startsWith(initialUrl)) {
                             return false // It's an internal link, allow it
                         } else {
                             // It's an external link, block it and reload the original URL
-                            view?.loadUrl(this@apply.url!!)
+                            view?.loadUrl(initialUrl)
                             return true // Indicate that we have handled the URL loading
                         }
                     }
@@ -63,6 +64,10 @@ fun WebViewScreen(url: String, allowExternal: Boolean, modifier: Modifier = Modi
                     javaScriptEnabled = true // Enable JavaScript execution
                     domStorageEnabled = true // Enable DOM Storage API (localStorage, sessionStorage)
                     databaseEnabled = true // Enable database storage API
+
+                    // ★★★ FIX: SET A DESKTOP USER-AGENT ★★★
+                    // This is the most common fix for WordPress "white screen" issues.
+                    userAgentString = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.0.0 Safari/537.36"
 
                     // --- Loading and Display ---
                     loadsImagesAutomatically = true // Load images automatically
