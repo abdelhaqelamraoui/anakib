@@ -37,7 +37,7 @@ class MainActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
 
         setContent {
-            val urlToLoad = "https://www.gestamek.com"
+            val urlToLoad = "https://www.ostordev.com"
             val allowExternalLinks = false
 
             WebViewScreen(

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Anakib</string>
+    <string name="app_name">Ostordev</string>
     <string name="error_title">Connection Error</string>
     <string name="error_message">You seem to be offline. Please check your internet connection.</string>
     <string name="retry_button">Try Again</string>
