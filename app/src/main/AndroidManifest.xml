@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Internet permission is correctly placed here. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
@@ -12,18 +13,24 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Anakib">
+        android:theme="@style/Theme.Anakib"
+        android:usesCleartextTraffic="true"
+        tools:targetApi="31">
+
+        <!--
+         The MainActivity is declared only once, inside the <application> tag.
+         This is the main entry point of your app.
+        -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:label="@string/app_name"
             android:theme="@style/Theme.Anakib">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
     </application>
 
 </manifest>

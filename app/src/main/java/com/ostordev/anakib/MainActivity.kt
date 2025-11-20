@@ -1,6 +1,8 @@
 package com.ostordev.anakib
 
+import android.annotation.SuppressLint
 import android.os.Bundle
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
@@ -22,14 +24,38 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun WebViewScreen(url: String, modifier: Modifier = Modifier) {
     AndroidView(
         factory = { context ->
             WebView(context).apply {
-                // Enable JavaScript
-                settings.javaScriptEnabled = true
                 webViewClient = WebViewClient()
+
+                // Apply advanced settings
+                settings.apply {
+                    // --- Core Functionality ---
+                    javaScriptEnabled = true // Enable JavaScript execution
+                    domStorageEnabled = true // Enable DOM Storage API (localStorage, sessionStorage)
+                    databaseEnabled = true // Enable database storage API
+
+                    // --- Loading and Display ---
+                    loadsImagesAutomatically = true // Load images automatically
+                    mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW // Allow loading of http content on a https site
+
+                    // --- Window and File Handling ---
+                    javaScriptCanOpenWindowsAutomatically = true // Allow JavaScript to open windows
+                    allowFileAccess = true // Enable access to the file system (for uploads)
+
+                    // --- Compatibility and Performance ---
+                    setSupportZoom(true) // Support pinch-to-zoom
+                    builtInZoomControls = true // Show zoom controls
+                    displayZoomControls = false // Hide the on-screen zoom buttons
+
+                    // Caching
+                    cacheMode = WebSettings.LOAD_DEFAULT
+                }
+
                 loadUrl(url)
             }
         },
@@ -39,3 +65,4 @@ fun WebViewScreen(url: String, modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize()
     )
 }
+
